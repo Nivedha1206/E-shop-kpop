@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Starlight Seoul - K-Pop Merch Store</title>
+    <!-- We load Inter font for a modern look and Tailwind for utility classes -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 1. Custom Light Theme Variables (Inspired by K-Pop retail aesthetic) */
+        :root {
+            --color-bg: #F4F4F9; /* Very Light Gray/Off-White */
+            --color-text: #1F2937; /* Dark Slate Gray */
+            --color-accent: #FF66B2; /* Vibrant Pink/Fuchsia */
+            --color-secondary: #9D4EDD; /* Soft Purple/Violet for buttons */
+            --color-card-bg: #FFFFFF; /* Pure white for product cards */
+            --color-border: #E5E7EB; /* Light border color */
+        }
+        
+        /* 2. Global Styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-bg); /* Use light background */
+            color: var(--color-text); /* Use dark text for contrast */
+            min-height: 100vh;
+        }
+
+        /* 3. Button Styles & Hover Effects */
+        .btn-add-to-cart {
+            background-color: var(--color-secondary); /* Start with purple */
+            color: white;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+        .btn-add-to-cart:hover {
+            background-color: var(--color-accent); /* Hover to pink */
+            transform: translateY(-1px);
+        }
+
+        /* Style for the active filter button */
+        .filter-button.active {
+            background-color: var(--color-accent);
+            color: white;
+            box-shadow: 0 0 8px rgba(255, 102, 178, 0.5); /* Pink shadow */
+            font-weight: 600;
+        }
+        .filter-button:not(.active) {
+            background-color: var(--color-card-bg); /* White background */
+            color: var(--color-text);
+            border: 1px solid var(--color-border); /* Light border */
+        }
+        
+        /* NEW: Style for active navigation link */
+        .nav-link.active-nav {
+            font-weight: 700;
+            color: var(--color-accent);
+            border-bottom: 2px solid var(--color-accent);
+            padding-bottom: 4px;
+        }
+
+
+        /* 4. Product Grid Layout (Responsive CSS Grid) */
+        .product-grid {
+            display: grid;
+            /* Creates a responsive grid that adjusts columns based on screen size */
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+        
+        /* Product Card specific styling for the light theme */
+        .product-card {
+            border: 1px solid var(--color-border);
+            text-align: center;
+        }
+        .product-card h3 {
+            color: var(--color-text);
+        }
+
+        /* 5. Cart Sidebar (Hidden by default, shown by JS) */
+        #cart-sidebar {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 100%;
+            max-width: 320px;
+            height: 100%;
+            background-color: var(--color-card-bg);
+            box-shadow: -4px 0 10px rgba(0, 0, 0, 0.2);
+            transform: translateX(100%);
+            transition: transform 0.3s ease-in-out;
+            z-index: 50;
+            color: var(--color-text); /* Ensure cart text is dark */
+        }
+        #cart-sidebar.open {
+            transform: translateX(0);
+        }
+
+        /* 6. Mobile Responsiveness */
+        @media (max-width: 640px) {
+            .hero-section h1 {
+                font-size: 2.5rem;
+            }
+            .product-grid {
+                grid-template-columns: 1fr; /* Single column on small screens */
+            }
+            #cart-sidebar {
+                max-width: 80%;
+            }
+            #filter-bar {
+                justify-content: start;
+            }
+            .filter-button {
+                flex-basis: 45%; /* Allow wrapping on small screens */
+                margin-bottom: 8px;
+            }
+            .nav-link:not(.active-nav) {
+                /* Make navigation links visible on mobile */
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header & Navigation (Light Background, Pink Accent) -->
+    <header class="sticky top-0 z-40 bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <a href="#" class="text-3xl font-extrabold tracking-widest text-[var(--color-accent)] uppercase" data-section="shop-view" id="logo-link">
+                Starlight Seoul
+            </a>
+            <nav class="flex items-center space-x-6">
+                <!-- Navigation Links for sections -->
+                <a href="#" data-section="shop-view" class="nav-link text-gray-700 hover:text-[var(--color-accent)] transition duration-150 active-nav sm:block">Shop</a>
+                <a href="#" data-section="about-view" class="nav-link text-gray-700 hover:text-[var(--color-accent)] transition duration-150 sm:block">About Us</a>
+                <a href="#" data-section="contact-view" class="nav-link text-gray-700 hover:text-[var(--color-accent)] transition duration-150 sm:block">Contact</a>
+                
+                <!-- Cart Icon and Count -->
+                <button id="cart-button" class="relative p-2 rounded-full text-[var(--color-text)] hover:bg-gray-100 transition duration-150">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                    <span id="cart-count" class="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-1/2 -translate-y-1/2 bg-[var(--color-accent)] rounded-full">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+
+        <!-- 1. SHOP VIEW (Default Content) -->
+        <div id="shop-view">
+            <!-- Hero Section (Light background, dark text, pink accent) -->
+            <section class="hero-section text-center py-20 border-b border-[var(--color-border)] mb-12 bg-white rounded-xl shadow-lg">
+                <h1 class="text-6xl font-extrabold tracking-tight sm:text-7xl lg:text-8xl text-[var(--color-text)]">
+                    <span class="block text-[var(--color-accent)]">THE OFFICIAL MERCH HUB</span>
+                    <span class="block mt-2">K-Pop's Biggest Stars.</span>
+                </h1>
+                <p class="mt-6 text-xl max-w-3xl mx-auto text-gray-600">
+                    Exclusive drops, official light sticks, and tour apparel—straight from Seoul to you.
+                </p>
+            </section>
+
+            <!-- Product Grid Section -->
+            <section id="featured">
+                <h2 class="text-4xl font-bold mb-8 text-center text-[var(--color-accent)]">Latest Drops & Featured Items</h2>
+                
+                <!-- Filter Bar - Uses white background and light border -->
+                <div id="filter-bar" class="flex justify-center sm:space-x-4 space-x-2 mb-8 p-3 rounded-xl bg-[var(--color-card-bg)] shadow-md border border-[var(--color-border)] flex-wrap">
+                    <button data-group="All" class="filter-button px-4 py-2 rounded-lg font-medium active">All Groups</button>
+                    <button data-group="BTS" class="filter-button px-4 py-2 rounded-lg font-medium">BTS</button>
+                    <button data-group="Blackpink" class="filter-button px-4 py-2 rounded-lg font-medium">Blackpink</button>
+                    <button data-group="Seventeen" class="filter-button px-4 py-2 rounded-lg font-medium">Seventeen</button>
+                    <button data-group="EXO" class="filter-button px-4 py-2 rounded-lg font-medium">EXO</button>
+                    <button data-group="Twice" class="filter-button px-4 py-2 rounded-lg font-medium">Twice</button>
+                    <button data-group="ITZY" class="filter-button px-4 py-2 rounded-lg font-medium">ITZY</button>
+                    <button data-group="Other" class="filter-button px-4 py-2 rounded-lg font-medium">Other Groups</button>
+                </div>
+
+                <!-- Product Cards will be inserted here by JavaScript -->
+                <div class="product-grid" id="product-list">
+                    <p id="loading-message" class="col-span-full text-center text-xl text-gray-500">Loading products...</p>
+                </div>
+            </section>
+        </div>
+
+
+        <!-- 2. ABOUT US VIEW (Initially Hidden) -->
+        <div id="about-view" class="hidden py-16">
+            <div class="bg-white p-10 rounded-xl shadow-lg">
+                <h2 class="text-5xl font-extrabold text-[var(--color-accent)] mb-6 border-b pb-3">Our Story: Starlight Seoul</h2>
+                
+                <p class="text-lg mb-6 text-gray-700">
+                    Starlight Seoul was founded by a dedicated team of K-Pop fans who believe authentic, high-quality merchandise should be easily accessible worldwide. We cut through the complicated overseas shipping and reseller fees to bring you **100% official and curated fan products** directly from South Korea.
+                </p>
+                
+                <h3 class="text-3xl font-semibold text-[var(--color-text)] mb-4 mt-8">Our Mission</h3>
+                <p class="mb-4">
+                    Our mission is simple: to connect fans with their idols through tangible keepsakes. We aim to be the most trusted and comprehensive online destination for official light sticks, albums, photo books, and tour exclusive apparel from the biggest names in K-Pop. Every purchase supports the artists you love.
+                </p>
+                
+                <h3 class="text-3xl font-semibold text-[var(--color-text)] mb-4 mt-8">The Starlight Promise</h3>
+                <ul class="list-none space-y-3">
+                    <li class="flex items-start">
+                        <span class="text-[var(--color-accent)] mr-3 text-2xl">★</span> 
+                        <span class="flex-1"><strong>Authenticity Guaranteed:</strong> We only stock official, verifiable merchandise. No fakes, ever.</span>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-[var(--color-accent)] mr-3 text-2xl">★</span> 
+                        <span class="flex-1"><strong>Fast Shipping:</strong> Optimized logistics mean less waiting and more enjoyment.</span>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-[var(--color-accent)] mr-3 text-2xl">★</span> 
+                        <span class="flex-1"><strong>Fan-Focused:</strong> Our team consists of active fans who understand your needs.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+
+        <!-- 3. CONTACT VIEW (Initially Hidden) -->
+        <div id="contact-view" class="hidden py-16">
+            <div class="bg-white p-10 rounded-xl shadow-lg">
+                <h2 class="text-5xl font-extrabold text-[var(--color-accent)] mb-6 border-b pb-3">Get in Touch</h2>
+                
+                <p class="text-lg mb-8 text-gray-700">
+                    Have a question about an order, need help finding a rare item, or just want to say hello? Our support team is here for you!
+                </p>
+                
+                <div class="space-y-6">
+                    <!-- Email -->
+                    <div class="flex items-center p-4 bg-gray-50 rounded-lg border border-[var(--color-border)]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-[var(--color-secondary)] mr-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26c.38.25.72.39 1.11.39s.73-.14 1.11-.39L21 8m0 8a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h14a2 2 0 012 2v9z" />
+                        </svg>
+                        <div>
+                            <p class="font-bold text-gray-800">Customer Support</p>
+                            <a href="mailto:support@starlightseoul.com" class="text-[var(--color-accent)] hover:underline">support@starlightseoul.com</a>
+                        </div>
+                    </div>
+
+                    <!-- Phone (Mock) -->
+                    <div class="flex items-center p-4 bg-gray-50 rounded-lg border border-[var(--color-border)]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-[var(--color-secondary)] mr-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                        </svg>
+                        <div>
+                            <p class="font-bold text-gray-800">contact</p>
+                            <span class="text-gray-600">+41 4446761234</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Warehouse Address (Mock) -->
+                    <div class="flex items-center p-4 bg-gray-50 rounded-lg border border-[var(--color-border)]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-[var(--color-secondary)] mr-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <div>
+                            <p class="font-bold text-gray-800">Headquarters (No physical retail)</p>
+                            <span class="text-gray-600">chennai,india</span>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 class="text-2xl font-semibold text-[var(--color-text)] mb-4 mt-10">Business Hours</h3>
+                <p class="text-gray-600">Monday - Friday: 9:00 AM to 5:00 PM KST</p>
+            </div>
+        </div>
+
+
+    </main>
+
+    <!-- Shopping Cart Sidebar (White Background, Dark Text) -->
+    <aside id="cart-sidebar" class="p-6 flex flex-col justify-between">
+        <div>
+            <div class="flex justify-between items-center border-b border-[var(--color-border)] pb-4 mb-6">
+                <h3 class="text-2xl font-bold">Shopping Cart</h3>
+                <button id="close-cart" class="text-xl text-[var(--color-text)] hover:text-[var(--color-accent)] transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <div id="cart-items" class="space-y-4 max-h-[70vh] overflow-y-auto">
+                <p id="empty-cart-message" class="text-center text-gray-500 italic">Your cart is currently empty.</p>
+                <!-- Cart items will be appended here by JS -->
+            </div>
+        </div>
+
+        <div class="mt-8 pt-4 border-t border-[var(--color-border)]">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-xl font-semibold">Total:</span>
+                <span id="cart-total" class="text-2xl font-bold text-[var(--color-accent)]">₹0.00</span>
+            </div>
+            <!-- Checkout button uses the accent color for prominence -->
+            <button class="w-full bg-[var(--color-accent)] text-white font-bold py-3 rounded-lg shadow-lg hover:bg-pink-500 transition">
+                Checkout
+            </button>
+        </div>
+    </aside>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center text-gray-400">
+            &copy; 2025 Starlight Seoul Merch. All Rights Reserved. | Designed with K-Pop Love.
+        </div>
+    </footer>
+
+
+    <script>
+        // --- FIREBASE SETUP (Included per guidelines, but using local state for cart) ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        // ---------------------------------------------------------------------------------
+
+        // --- PRODUCT DATA (Updated to include canPreview property for light sticks) ---
+        const PRODUCTS = [
+            // BTS (7 products total)
+            { id: 1, name: "'Proof' Standard Album", price: 3599.00, group: "BTS", type: "Official Merch", imgText: "BTS%0A+PROOF+ALBUM", imgBg: "E9DFFF", imgFg: "1F2937" },
+            { id: 4, name: "Butter Photo Card Set", price: 1999.00, group: "BTS", type: "Official Merch", imgText: "BTS%0A+BUTTER+PC", imgBg: "F0F0FF", imgFg: "9D4EDD" },
+            { id: 7, name: "BT21 Plushie (Chimmy)", price: 3999.00, group: "BTS", type: "Unofficial Merch", imgText: "BT21%0A+CHIMMY+PLUSH", imgBg: "FFE0EE", imgFg: "FF66B2" },
+            { id: 10, name: "TinyTAN Figure Set (7 pcs)", price: 9999.00, group: "BTS", type: "Official Merch", imgText: "TinyTAN%0A+SET", imgBg: "E0FFFF", imgFg: "1F2937" },
+            { id: 11, name: "Permission to Dance Hoodie", price: 5499.00, group: "BTS", type: "Unofficial Merch", imgText: "PTD%0A+HOODIE", imgBg: "FFDAB9", imgFg: "9D4EDD" },
+            { id: 12, name: "Map of the Soul: 7 CD", price: 3199.00, group: "BTS", type: "Official Merch", imgText: "MOTS7%0A+ALBUM", imgBg: "F0E68C", imgFg: "1F2937" },
+            { id: 26, name: "Yet to Come In Busan DVD", price: 6599.00, group: "BTS", type: "Official Merch", imgText: "BUSAN%0A+DVD", imgBg: "E0E0FF", imgFg: "1F2937" },
+
+            // Blackpink (4 products total)
+            { id: 2, name: "Official Light Stick V2", price: 4799.00, group: "Blackpink", type: "Official Merch", imgText: "BLACKPINK%0A+LIGHT+STICK", imgBg: "1F2937", imgFg: "FF66B2", canPreview: true }, // Added canPreview
+            { id: 5, name: "Born Pink Vinyl LP", price: 9599.00, group: "Blackpink", type: "Official Merch", imgText: "BORN%0A+PINK+VINYL", imgBg: "FFC0CB", imgFg: "1F2937" },
+            { id: 13, name: "The Album Photobook", price: 4199.00, group: "Blackpink", type: "Official Merch", imgText: "THE%0A+ALBUM+BOOK", imgBg: "000000", imgFg: "FF66B2" },
+            { id: 14, name: "In Your Area Tour Poster", price: 1599.00, group: "Blackpink", type: "Unofficial Merch", imgText: "IYAT%0A+POSTER", imgBg: "F5FFFA", imgFg: "1F2937" },
+
+            // Seventeen (4 products total)
+            { id: 3, name: "'FML' World Tour T-Shirt", price: 6799.00, group: "Seventeen", type: "Unofficial Merch", imgText: "SVT%0A+TOUR+TEE", imgBg: "D1C4E9", imgFg: "1F2937" },
+            { id: 6, name: "Caratbong Sticker Pack", price: 2799.00, group: "Seventeen", type: "Unofficial Merch", imgText: "CARATBONG%0A+STICKERS", imgBg: "FFFFFF", imgFg: "9D4EDD" },
+            { id: 15, name: "Attacca T-Shirt (Ver. 3)", price: 4999.00, group: "Seventeen", type: "Official Merch", imgText: "ATTACCA%0A+TEE", imgBg: "ADD8E6", imgFg: "1F2937" },
+            { id: 16, name: "Going Seventeen Magazine", price: 1799.00, group: "Seventeen", type: "Official Merch", imgText: "GOING%0A+SEVENTEEN", imgBg: "FAFAD2", imgFg: "9D4EDD" },
+
+            // EXO (2 products total)
+            { id: 8, name: "'EXO' Universe Album", price: 4399.00, group: "EXO", type: "Official Merch", imgText: "EXO%0A+UNIVERSE+ALBUM", imgBg: "BBDEFB", imgFg: "1F2937" },
+            { id: 17, name: "Tempo Photo Essay", price: 3899.00, group: "EXO", type: "Official Merch", imgText: "TEMPO%0A+PHOTO+ESSAY", imgBg: "DCDCDC", imgFg: "1F2937" },
+
+            // Twice (3 products total)
+            { id: 18, name: "Twice Official Light Stick (Candybong Z)", price: 4999.00, group: "Twice", type: "Official Merch", imgText: "TWICE%0A+CANDYBONG", imgBg: "FFCCFF", imgFg: "FF66B2", canPreview: true }, // Added canPreview
+            { id: 19, name: "Formula of Love Sticker Set", price: 1099.00, group: "Twice", type: "Unofficial Merch", imgText: "FORMULA%0A+STICKER", imgBg: "E6E6FA", imgFg: "9D4EDD" },
+            { id: 20, name: "Taste of Love Mini Album", price: 3099.00, group: "Twice", type: "Official Merch", imgText: "TASTE%0A+OF+LOVE", imgBg: "FFD700", imgFg: "1F2937" },
+
+            // ITZY (3 products total)
+            { id: 21, name: "ITZY Official Light Ring", price: 4899.00, group: "ITZY", type: "Official Merch", imgText: "ITZY%0A+LIGHT+RING", imgBg: "00FF7F", imgFg: "1F2937", canPreview: true }, // Added canPreview
+            { id: 22, name: "CHECKMATE Tour T-shirt", price: 5999.00, group: "ITZY", type: "Unofficial Merch", imgText: "CHECKMATE%0A+TEE", imgBg: "F08080", imgFg: "FF66B2" },
+            { id: 23, name: "Dalla Dalla Keyring", price: 1499.00, group: "ITZY", type: "Unofficial Merch", imgText: "DALLA%0A+DALLA+KEYRING", imgBg: "87CEFA", imgFg: "1F2937" },
+
+            // Other (2 products total)
+            { id: 9, name: "Stray Kids SkzOO Keyring", price: 1199.00, group: "Other", type: "Unofficial Merch", imgText: "SKZ%0A+KEYRING", imgBg: "CCFFCC", imgFg: "1F2937" },
+            { id: 24, name: "Monsta X Official Ligh Stick V3", price: 4699.00, group: "Other", type: "Official Merch", imgText: "MX%0A+LIGHT+STICK", imgBg: "C0C0C0", imgFg: "1F2937", canPreview: true }, // Added canPreview
+            { id: 25, name: "NewJeans 'Hype Boy' Poster Set", price: 1899.00, group: "Other", type: "Unofficial Merch", imgText: "NEWJEANS%0A+POSTERS", imgBg: "B0E0E6", imgFg: "9D4EDD" }
+        ];
+
+        // --- DOM Elements ---
+        const cart = [];
+        const cartCountElement = document.getElementById('cart-count');
+        const cartTotalElement = document.getElementById('cart-total');
+        const cartItemsContainer = document.getElementById('cart-items');
+        const emptyCartMessage = document.getElementById('empty-cart-message');
+        const cartSidebar = document.getElementById('cart-sidebar');
+        const cartButton = document.getElementById('cart-button');
+        const closeCartButton = document.getElementById('close-cart');
+        const productList = document.getElementById('product-list');
+        const filterBar = document.getElementById('filter-bar');
+        const loadingMessage = document.getElementById('loading-message');
+
+
+        // --- RENDERING FUNCTIONS ---
+
+        function renderProducts(productsToDisplay) {
+            productList.innerHTML = '';
+            loadingMessage.style.display = 'none'; // Hide loading message
+
+            if (productsToDisplay.length === 0) {
+                productList.innerHTML = `<p class="col-span-full text-center text-xl text-gray-500 py-10">No products found for this group.</p>`;
+                return;
+            }
+
+            productsToDisplay.forEach(product => {
+                const productCard = document.createElement('div');
+                // Updated classes for light theme card
+                productCard.classList.add('product-card', 'bg-[var(--color-card-bg)]', 'p-6', 'rounded-xl', 'shadow-md', 'hover:shadow-lg', 'transition', 'duration-300');
+                
+                // Construct the placeholder image URL
+                const imageUrl = `https://placehold.co/400x400/${product.imgBg}/${product.imgFg}?text=${product.imgText.replace(/ /g, '+')}`;
+
+                productCard.innerHTML = `
+                    <div class="relative">
+                        <!-- Image now has an ID for the live preview function -->
+                        <img id="img-${product.id}" src="${imageUrl}" onerror="this.onerror=null; this.src='https://placehold.co/400x300/CCCCCC/000000?text=Product+Image';" alt="${product.name}" class="w-full h-auto rounded-lg mb-4 object-cover border border-gray-100 transition duration-100 ease-in-out">
+                        
+                        <!-- Live Preview button for light sticks (simulated GIF) -->
+                        ${product.canPreview ? 
+                            `<button data-id="${product.id}" class="preview-btn absolute top-4 right-4 bg-white text-xs text-pink-700 font-bold px-2 py-1 rounded-full shadow-lg hover:ring-2 ring-pink-500 transition">✨ Live Preview</button>` 
+                            : ''
+                        }
+                    </div>
+
+                    <h3 class="text-xl font-semibold mb-1">${product.name}</h3>
+                    <p class="text-sm text-gray-500 mb-1">Group: ${product.group}</p>
+                    <span class="inline-block text-xs font-bold px-2 py-0.5 rounded-full ${product.type === 'Official Merch' ? 'bg-pink-200 text-pink-700' : 'bg-gray-200 text-gray-700'} mb-3">
+                        ${product.type}
+                    </span>
+                    <div class="flex justify-between items-center pt-2">
+                        <span class="text-3xl font-bold text-[var(--color-accent)]">₹${product.price.toFixed(2)}</span>
+                        <button class="btn-add-to-cart px-4 py-2 rounded-lg text-lg font-medium" data-id="${product.id}">
+                            Add to Cart
+                        </button>
+                    </div>
+                `;
+                productList.appendChild(productCard);
+            });
+        }
+
+        function updateCartDisplay() {
+            cartItemsContainer.innerHTML = '';
+            let total = 0;
+
+            if (cart.length === 0) {
+                emptyCartMessage.style.display = 'block';
+            } else {
+                emptyCartMessage.style.display = 'none';
+                cart.forEach(item => {
+                    const price = parseFloat(item.price);
+                    total += price * item.quantity;
+
+                    const itemElement = document.createElement('div');
+                    // Updated classes for light theme
+                    itemElement.classList.add('flex', 'justify-between', 'items-center', 'border-b', 'border-[var(--color-border)]', 'py-2');
+                    itemElement.innerHTML = `
+                        <div>
+                            <p class="font-medium">${item.name}</p>
+                            <p class="text-sm text-gray-500">${item.quantity} x ₹${price.toFixed(2)}</p>
+                        </div>
+                        <span class="font-bold text-[var(--color-accent)]">₹${(price * item.quantity).toFixed(2)}</span>
+                    `;
+                    cartItemsContainer.appendChild(itemElement);
+                });
+            }
+
+            cartCountElement.textContent = cart.reduce((sum, item) => sum + item.quantity, 0);
+            cartTotalElement.textContent = `₹${total.toFixed(2)}`;
+        }
+
+
+        // --- CART LOGIC ---
+
+        function addToCart(productId) {
+            const product = PRODUCTS.find(p => p.id === parseInt(productId));
+            if (!product) {
+                console.error("Product not found for ID:", productId);
+                return;
+            }
+
+            // Check if item already exists
+            const existingItem = cart.find(item => item.id === product.id);
+
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                cart.push({ 
+                    id: product.id, 
+                    name: product.name, 
+                    price: product.price, 
+                    quantity: 1 
+                });
+            }
+
+            showConfirmationMessage(product.name);
+            updateCartDisplay();
+        }
+        
+        function showConfirmationMessage(itemName) {
+            // Simple visual confirmation: flash the cart button
+            cartButton.classList.add('ring-4', 'ring-[var(--color-accent)]', 'ring-opacity-50');
+            setTimeout(() => {
+                cartButton.classList.remove('ring-4', 'ring-[var(--color-accent)]', 'ring-opacity-50');
+            }, 500);
+        }
+
+
+        // --- FILTERING LOGIC ---
+
+        function filterProducts(groupName) {
+            // Update active state on filter buttons
+            document.querySelectorAll('.filter-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            const activeFilterButton = document.querySelector(`[data-group="${groupName}"]`);
+            if (activeFilterButton) {
+                 activeFilterButton.classList.add('active');
+            }
+
+            if (groupName === 'All') {
+                renderProducts(PRODUCTS);
+            } else {
+                const filtered = PRODUCTS.filter(p => p.group === groupName);
+                renderProducts(filtered);
+            }
+        }
+        
+        // --- NAVIGATION LOGIC ---
+        function showSection(sectionId) {
+            const sections = ['shop-view', 'about-view', 'contact-view'];
+            
+            sections.forEach(id => {
+                const section = document.getElementById(id);
+                if (section) {
+                    if (id === sectionId) {
+                        section.classList.remove('hidden');
+                    } else {
+                        section.classList.add('hidden');
+                    }
+                }
+            });
+
+            // Update active class on navigation links
+            document.querySelectorAll('.nav-link').forEach(link => {
+                if (link.dataset.section === sectionId) {
+                    link.classList.add('active-nav');
+                } else {
+                    link.classList.remove('active-nav');
+                }
+            });
+
+            // Hide filter bar if not on the shop page
+            const filterBar = document.getElementById('filter-bar');
+            if (filterBar) {
+                if (sectionId !== 'shop-view') {
+                    filterBar.classList.add('hidden');
+                } else {
+                    filterBar.classList.remove('hidden');
+                }
+            }
+
+
+            // Hide cart sidebar if navigation occurs
+            cartSidebar.classList.remove('open');
+        }
+
+
+        // --- SIMULATED GIF PREVIEW LOGIC ---
+        function animatePreview(productId) {
+            const product = PRODUCTS.find(p => p.id === parseInt(productId));
+            const imgElement = document.getElementById(`img-${productId}`);
+            if (!imgElement || !product) return;
+
+            // 1. Get original URL details (BG and FG color codes are embedded in the URL)
+            const urlParts = imgElement.src.split('?text=')[0].split('/');
+            const originalBg = urlParts[urlParts.length - 2];
+            const originalFg = urlParts[urlParts.length - 1].split('?')[0];
+            const originalText = product.imgText.replace(/ /g, '+');
+
+            let newBg, newFg;
+            
+            // 2. Define a vibrant "light-on" state color based on the group
+            if (product.group === 'Blackpink') {
+                newBg = 'FF00FF'; // Neon Pink/Purple
+                newFg = '000000';
+            } else if (product.group === 'Twice') {
+                newBg = 'FFE0A0'; // Candy yellow
+                newFg = 'FF66B2';
+            } else if (product.group === 'ITZY') {
+                newBg = '00FFFF'; // Neon Cyan
+                newFg = '1F2937';
+            } else { // Monsta X (Other)
+                newBg = 'FFFFFF'; 
+                newFg = '9D4EDD';
+            }
+
+            const previewUrl = `https://placehold.co/400x400/${newBg}/${newFg}?text=${originalText}%0A+LIGHT+ON!`;
+            
+            // 3. Apply animated state
+            imgElement.src = previewUrl;
+            imgElement.style.transform = 'scale(1.02)'; // Quick zoom effect
+            
+            // 4. Revert after 1 second (simulating the dynamic flash/gif effect)
+            setTimeout(() => {
+                const revertedUrl = `https://placehold.co/400x400/${originalBg}/${originalFg}?text=${originalText}`;
+                imgElement.src = revertedUrl;
+                imgElement.style.transform = 'scale(1.0)';
+            }, 1000);
+        }
+
+
+        // --- EVENT LISTENERS & INITIALIZATION ---
+
+        // Event listener for all "Add to Cart" buttons AND "Live Preview" buttons (Delegation)
+        productList.addEventListener('click', (event) => {
+            const addToCartButton = event.target.closest('.btn-add-to-cart');
+            if (addToCartButton) {
+                const id = addToCartButton.dataset.id;
+                addToCart(id);
+            }
+
+            const previewButton = event.target.closest('.preview-btn');
+            if (previewButton) {
+                const id = previewButton.dataset.id;
+                animatePreview(id);
+            }
+        });
+
+        // Event listener for filter buttons (Delegation)
+        filterBar.addEventListener('click', (event) => {
+            const button = event.target.closest('.filter-button');
+            if (button) {
+                const group = button.dataset.group;
+                filterProducts(group);
+            }
+        });
+
+        // Event listener for navigation links (Delegation on document body)
+        document.body.addEventListener('click', (e) => {
+            const navLink = e.target.closest('.nav-link');
+            const logoLink = e.target.closest('#logo-link');
+
+            if (navLink) {
+                e.preventDefault();
+                showSection(navLink.dataset.section);
+            } else if (logoLink) {
+                e.preventDefault();
+                showSection(logoLink.dataset.section || 'shop-view');
+            }
+        });
+
+        // Event listeners for cart sidebar visibility
+        cartButton.addEventListener('click', () => {
+            cartSidebar.classList.add('open');
+        });
+
+        closeCartButton.addEventListener('click', () => {
+            cartSidebar.classList.remove('open');
+        });
+
+        // Initial setup
+        window.onload = function() {
+            // By default, display the shop view and all products
+            showSection('shop-view');
+            filterProducts('All');
+            updateCartDisplay();
+        };
+
+    </script>
+</body>
+</html>
